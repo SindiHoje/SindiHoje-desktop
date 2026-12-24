@@ -16,5 +16,9 @@ página de download oferece. Abre as telas do SindiHoje num WebView2, baixa daqu
 `SindiHoje-Setup-….exe` da última versão, confere o SHA-512 e instala em silêncio. Compila com
 o .NET Framework que já vem no Windows: `instalador/compilar.ps1`.
 
+**SindiHoje Consultor** (`consultor.config.js`): o app dos consultores, com o mesmo código e no
+mesmo Release. Abre `sindihoje.expo.app/consultor`, tem ícone, pasta e dados próprios e se
+atualiza pelo `consultor.yml`. Os dois podem ficar instalados e abertos ao mesmo tempo.
+
 Cada push na `main` gera e publica uma versão nova (`.github/workflows/publicar.yml`).
-Para testar localmente: `npm ci` e `npm start`.
+Para testar localmente: `npm ci` e `npm start` (o do consultor, com `SINDIHOJE_EDICAO=consultor`).

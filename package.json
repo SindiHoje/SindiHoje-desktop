@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win nsis --publish never",
+    "dist:consultor": "electron-builder --win nsis --publish never --config consultor.config.js",
     "publicar": "electron-builder --win nsis --publish always"
   },
   "build": {

@@ -3,6 +3,17 @@
 ; build/instalador/logo-<escala>.bmp e cabecalho-<escala>.bmp, uma para cada escala de tela
 ; do Windows (100% a 300%), carregadas no tamanho exato, sem esticar.
 
+; Dois programas usam este arquivo: os textos mudam com o nome do produto (consultor.config.js).
+!if "${PRODUCT_NAME}" == "Consultor SindiHoje"
+  !define SH_NOME "SindiHoje Consultor"
+  !define SH_FRASE "Suas vendas$\r$\ncom tudo"
+  !define SH_FRASE_FIM "à mão."
+!else
+  !define SH_NOME "SindiHoje"
+  !define SH_FRASE "Sua agenda$\r$\nde síndico,"
+  !define SH_FRASE_FIM "em dia."
+!endif
+
 !include LogicLib.nsh
 !include nsDialogs.nsh
 !include WinMessages.nsh
@@ -149,7 +160,7 @@ SetFont "Segoe UI" 9
 
   !define MUI_FINISHPAGE_RUN
   !define MUI_FINISHPAGE_RUN_FUNCTION "StartApp"
-  !define MUI_FINISHPAGE_RUN_TEXT "Abrir o SindiHoje agora"
+  !define MUI_FINISHPAGE_RUN_TEXT "Abrir o ${SH_NOME} agora"
   !define MUI_PAGE_CUSTOMFUNCTION_SHOW shFinalMostrar
   !insertmacro MUI_PAGE_FINISH
 
@@ -190,13 +201,13 @@ SetFont "Segoe UI" 9
     CreateFont $R6 "Segoe UI Semibold" 16 600
     IntOp $R7 $8 - $R0
     IntOp $R7 $R7 - $R5
-    ${NSD_CreateLabel} $R0 $R7 $R4 $R5 "em dia."
+    ${NSD_CreateLabel} $R0 $R7 $R4 $R5 "${SH_FRASE_FIM}"
     Pop $R8
     SetCtlColors $R8 "4FC7B9" "0B4A5E"
     SendMessage $R8 ${WM_SETFONT} $R6 0
     IntOp $R5 $R5 * 2
     IntOp $R7 $R7 - $R5
-    ${NSD_CreateLabel} $R0 $R7 $R4 $R5 "Sua agenda$\r$\nde síndico,"
+    ${NSD_CreateLabel} $R0 $R7 $R4 $R5 "${SH_FRASE}"
     Pop $R8
     SetCtlColors $R8 "FFFFFF" "0B4A5E"
     SendMessage $R8 ${WM_SETFONT} $R6 0
@@ -229,7 +240,7 @@ SetFont "Segoe UI" 9
     IntOp $R5 $R5 + $R7
     IntOp $R5 $R5 + $R2
     IntOp $R7 $8 - $R5
-    ${NSD_CreateLabel} $R1 $R5 $R4 $R7 "O SindiHoje já está no seu computador, na área de trabalho e no menu Iniciar.$\r$\n$\r$\nAs versões novas chegam sozinhas, sem precisar instalar de novo."
+    ${NSD_CreateLabel} $R1 $R5 $R4 $R7 "O ${SH_NOME} já está no seu computador, na área de trabalho e no menu Iniciar.$\r$\n$\r$\nAs versões novas chegam sozinhas, sem precisar instalar de novo."
     Pop $R8
     SetCtlColors $R8 "34413F" "F8FBFA"
     CreateFont $R6 "Segoe UI" 12 400

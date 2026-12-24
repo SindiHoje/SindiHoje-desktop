@@ -8,7 +8,15 @@ const { autoUpdater } = require('electron-updater');
 const http = require('http');
 const path = require('path');
 
-const Site = 'https://sindihoje.expo.app/';
+// O mesmo código faz dois programas: o SindiHoje e o SindiHoje Consultor, que abre a área do
+// consultor. A edição vem gravada no package.json de cada um (consultor.config.js); para testar
+// sem empacotar, SINDIHOJE_EDICAO=consultor.
+const Consultor = (require('./package.json').edicao ?? process.env.SINDIHOJE_EDICAO) === 'consultor';
+const Nome = Consultor ? 'SindiHoje Consultor' : 'SindiHoje';
+const Icone = Consultor ? 'icon-consultor.png' : 'icon.png';
+
+const Origem = 'https://sindihoje.expo.app/';
+const Site = Consultor ? Origem + 'consultor/' : Origem;
 const Hosts = ['sindihoje.expo.app'];
 // O login com o Google (e a Apple) começa no Supabase. O Google recusa login dentro de
 // janelas embutidas ("Esse navegador ou app pode não ser seguro"), então ele é feito no
@@ -28,16 +36,17 @@ function hostDe(url) {
   }
 }
 
-const doApp = (url) => Hosts.includes(hostDe(url));
+/** No do consultor, só /consultor é do app: o link do cliente e o /baixar abrem no navegador. */
+const doApp = (url) => Hosts.includes(hostDe(url)) && (!Consultor || /^\/consultor(\/|$)/.test(new URL(url).pathname));
 const doLogin = (url) => HostsLogin.includes(hostDe(url));
 
 let janela = null;
 
-const PaginaPronto = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>SindiHoje</title>
+const PaginaPronto = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${Nome}</title>
 <style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;
 font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:#F2F2F7;color:#1C1C1E}
 @media(prefers-color-scheme:dark){body{background:#0A1C24;color:#fff}}p{opacity:.7}</style></head>
-<body><main><h1>Login feito</h1><p>Pode fechar esta aba e voltar ao SindiHoje.</p></main></body></html>`;
+<body><main><h1>Login feito</h1><p>Pode fechar esta aba e voltar ao ${Nome}.</p></main></body></html>`;
 
 let servidorLogin = null;
 
@@ -80,7 +89,7 @@ function loginNoNavegador(url) {
   });
   servidorLogin = servidor;
   servidor.listen(0, '127.0.0.1', () => {
-    const ponte = new URL(Site + 'login-desktop.html');
+    const ponte = new URL(Origem + 'login-desktop.html');
     ponte.searchParams.set('porta', String(servidor.address().port));
     pedido.searchParams.set('redirect_to', ponte.toString());
     shell.openExternal(pedido.toString());
@@ -95,8 +104,8 @@ function criarJanela() {
     height: 840,
     minWidth: 380,
     minHeight: 600,
-    title: 'SindiHoje',
-    icon: path.join(__dirname, 'icon.png'),
+    title: Nome,
+    icon: path.join(__dirname, Icone),
     // As cores do SindiHoje antes de a página desenhar: petróleo no escuro, cinza Apple no claro.
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0A1C24' : '#F2F2F7',
     autoHideMenuBar: true,
@@ -136,7 +145,7 @@ function criarJanela() {
   // Sem internet na primeira abertura (sem nada no cache): uma página para tentar de novo.
   janela.webContents.on('did-fail-load', (_e, codigo, _desc, url, principal) => {
     if (!principal || codigo === -3 || !doApp(url)) return;
-    janela.loadFile(path.join(__dirname, 'offline.html'));
+    janela.loadFile(path.join(__dirname, 'offline.html'), Consultor ? { query: { app: 'consultor' } } : {});
   });
 
   janela.loadURL(Site);

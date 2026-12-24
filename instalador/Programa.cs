@@ -26,10 +26,28 @@ using Microsoft.Web.WebView2.WinForms;
 
 static class Programa
 {
-    public const string Releases = "https://github.com/omenageado-git/SindiHoje-desktop/releases";
+    public const string Releases = "https://github.com/SindiHoje/SindiHoje-desktop/releases";
+
+    // A edição: compilar.ps1 -Edicao consultor liga o CONSULTOR. Arquivo é o nome do .exe e da
+    // pasta instalada; Yml é o arquivo da versão no Release; Pagina, as telas.
+#if CONSULTOR
+    public const string Nome = "SindiHoje Consultor";
+    public const string Arquivo = "Consultor SindiHoje";
+    public const string Yml = "consultor.yml";
+    public const string Setup = "SindiHoje-Consultor-Setup";
+    public const string Pagina = "index.html?app=consultor";
+    const string NomeDaPasta = "SindiHoje-Consultor-Instalador";
+#else
+    public const string Nome = "SindiHoje";
+    public const string Arquivo = "SindiHoje";
+    public const string Yml = "latest.yml";
+    public const string Setup = "SindiHoje-Setup";
+    public const string Pagina = "index.html";
+    const string NomeDaPasta = "SindiHoje-Instalador";
+#endif
 
     /// A pasta de trabalho: telas, o carregador do WebView2, os dados dele e o download.
-    public static readonly string Pasta = Path.Combine(Path.GetTempPath(), "SindiHoje-Instalador");
+    public static readonly string Pasta = Path.Combine(Path.GetTempPath(), NomeDaPasta);
 
     [STAThread]
     static void Main()
@@ -85,7 +103,7 @@ class Janela : Form
 
     public Janela()
     {
-        Text = "Instalar o SindiHoje";
+        Text = "Instalar o " + Programa.Nome;
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
@@ -122,8 +140,8 @@ class Janela : Form
         {
             // Sem o WebView2 (Windows 10 muito antigo): o instalador completo, com as telas do Windows.
             MessageBox.Show(
-                "Vamos abrir a página com o instalador completo do SindiHoje. Baixe o arquivo SindiHoje-Setup e abra.",
-                "Instalar o SindiHoje");
+                "Vamos abrir a página com o instalador completo do " + Programa.Nome + ". Baixe o arquivo " + Programa.Setup + " e abra.",
+                "Instalar o " + Programa.Nome);
             Process.Start(Programa.Releases + "/latest");
             Close();
             return;
@@ -138,7 +156,7 @@ class Janela : Form
         core.WebMessageReceived += async (s, e) => await Mensagem(e.TryGetWebMessageAsString());
         // O foco no conteúdo, para o Enter apertar o botão da tela.
         core.NavigationCompleted += (s, e) => tela.Focus();
-        core.Navigate("https://instalador.sindihoje/index.html");
+        core.Navigate("https://instalador.sindihoje/" + Programa.Pagina);
     }
 
     void Mostrar(string json)
@@ -212,11 +230,11 @@ class Janela : Form
         using (WebClient web = new WebClient())
         {
             web.Headers[HttpRequestHeader.UserAgent] = "SindiHoje-Instalador";
-            string yml = await web.DownloadStringTaskAsync(Programa.Releases + "/latest/download/latest.yml");
+            string yml = await web.DownloadStringTaskAsync(Programa.Releases + "/latest/download/" + Programa.Yml);
             string nome = Regex.Match(yml, @"^path:\s*(\S+)\s*$", RegexOptions.Multiline).Groups[1].Value;
             string sha = Regex.Match(yml, @"^sha512:\s*(\S+)\s*$", RegexOptions.Multiline).Groups[1].Value;
             if (nome == "" || sha == "" || nome.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
-                throw new InvalidDataException("latest.yml sem path ou sha512");
+                throw new InvalidDataException(Programa.Yml + " sem path ou sha512");
 
             string arquivo = Path.Combine(Programa.Pasta, nome);
             long ultimo = 0;
@@ -238,7 +256,7 @@ class Janela : Form
             if (conferido != sha)
             {
                 File.Delete(arquivo);
-                throw new InvalidDataException("SHA-512 diferente do latest.yml");
+                throw new InvalidDataException("SHA-512 diferente do " + Programa.Yml);
             }
             return arquivo;
         }
@@ -259,19 +277,19 @@ class Janela : Form
                     {
                         // O electron-builder grava "SindiHoje 2.0.7": o nome e a versão.
                         string exibido = app == null ? "" : (app.GetValue("DisplayName") as string) ?? "";
-                        if (exibido != "SindiHoje" && !exibido.StartsWith("SindiHoje ")) continue;
+                        if (exibido != Programa.Nome && !Regex.IsMatch(exibido, "^" + Regex.Escape(Programa.Nome) + @" \d")) continue;
                         // O SindiHoje.exe fica na pasta do desinstalador ("…\Uninstall SindiHoje.exe"
                         // /allusers). O DisplayIcon não serve: é o uninstallerIcon.ico.
                         string desinstalar = (app.GetValue("UninstallString") as string) ?? "";
                         Match caminho = Regex.Match(desinstalar, "^\"([^\"]+)\"");
                         if (!caminho.Success) continue;
-                        string exe = Path.Combine(Path.GetDirectoryName(caminho.Groups[1].Value), "SindiHoje.exe");
+                        string exe = Path.Combine(Path.GetDirectoryName(caminho.Groups[1].Value), Programa.Arquivo + ".exe");
                         if (File.Exists(exe)) return exe;
                     }
                 }
             }
         }
-        string padrao = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "SindiHoje", "SindiHoje.exe");
+        string padrao = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Programa.Arquivo, Programa.Arquivo + ".exe");
         return File.Exists(padrao) ? padrao : null;
     }
 

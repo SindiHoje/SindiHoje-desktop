@@ -28,7 +28,9 @@
     display: grid; grid-template-columns: 1fr 248px; user-select: none; cursor: default;
   }
   main { position: relative; padding: 40px 48px 40px 48px; display: flex; flex-direction: column; }
-  .nome { height: 30px; width: auto; align-self: flex-start; }
+  .marca-app { display: flex; align-items: center; gap: 12px; }
+  .nome { height: 30px; width: auto; }
+  #selo { font-weight: 700; color: var(--suave); }
   aside {
     background: var(--petroleo); display: flex; flex-direction: column; justify-content: space-between;
     padding: 40px 32px;
@@ -70,7 +72,7 @@
 </head>
 <body>
 <main>
-  <img class="nome" src="nome.svg" alt="SindiHoje">
+  <div class="marca-app"><img class="nome" src="nome.svg" alt="SindiHoje"><span id="selo" hidden>Consultor</span></div>
 
   <section class="tela" id="inicio">
     <h1>Sua agenda de síndico no computador</h1>
@@ -116,19 +118,33 @@
 </main>
 <aside>
   <img src="simbolo-branco.svg" alt="">
-  <p>Cada prazo do condomínio, <span>em&nbsp;dia.</span></p>
+  <p id="frase">Cada prazo do condomínio, <span>em&nbsp;dia.</span></p>
 </aside>
 
 <script>
   const $ = (id) => document.getElementById(id);
+
+  // O instalador do SindiHoje Consultor usa as mesmas telas, com ?app=consultor.
+  const Consultor = new URLSearchParams(location.search).get('app') === 'consultor';
+  const Nome = Consultor ? 'SindiHoje Consultor' : 'SindiHoje';
+  if (Consultor) {
+    document.title = `Instalar o ${Nome}`;
+    const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode: (n) => (n.parentElement.tagName === 'SCRIPT' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
+    });
+    while (textos.nextNode()) textos.currentNode.data = textos.currentNode.data.replaceAll('SindiHoje', Nome);
+    document.querySelector('#inicio h1').textContent = 'Seu material de venda no computador';
+    $('frase').innerHTML = 'Suas vendas com tudo <span>à&nbsp;mão.</span>';
+    $('selo').hidden = false;
+  }
   const mb = (bytes) => Math.round(bytes / 1048576);
 
   // Texto e título de cada problema, em frases que dizem o que fazer.
   const Erros = {
-    internet: ['Sem conexão com a internet', 'Para instalar, o SindiHoje precisa baixar o programa. Confira a internet e tente de novo.'],
-    permissao: ['Faltou a permissão do Windows', 'Sem o "Sim" na pergunta do Windows, o SindiHoje não consegue se instalar. Tente de novo e clique em Sim.'],
+    internet: ['Sem conexão com a internet', `Para instalar, o ${Nome} precisa baixar o programa. Confira a internet e tente de novo.`],
+    permissao: ['Faltou a permissão do Windows', `Sem o "Sim" na pergunta do Windows, o ${Nome} não consegue se instalar. Tente de novo e clique em Sim.`],
     arquivo: ['O arquivo chegou com defeito', 'O download veio incompleto. Tentar de novo baixa tudo outra vez.'],
-    instalacao: ['A instalação não terminou', 'Feche o SindiHoje, se estiver aberto, e tente de novo.'],
+    instalacao: ['A instalação não terminou', `Feche o ${Nome}, se estiver aberto, e tente de novo.`],
   };
 
   let animacao = null;
@@ -136,7 +152,7 @@
     document.querySelectorAll('.tela').forEach((t) => t.classList.toggle('ativa', t.id === estado.tela));
     clearInterval(animacao);
     if (estado.tela === 'inicio' && estado.instalado) {
-      $('inicio-texto').textContent = 'O SindiHoje já está neste computador. Instalar de novo traz a versão mais nova.';
+      $('inicio-texto').textContent = `O ${Nome} já está neste computador. Instalar de novo traz a versão mais nova.`;
     }
     if (estado.tela === 'baixando') {
       const parte = estado.total ? estado.feito / estado.total : 0;

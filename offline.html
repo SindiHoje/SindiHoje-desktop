@@ -17,10 +17,22 @@
 </head>
 <body>
 <main>
-  <img src="icon.png" alt="">
+  <img id="icone" src="icon.png" alt="">
   <h1>Sem conexão</h1>
-  <p>Na primeira vez, o SindiHoje precisa da internet para se instalar. Depois disso, ele abre mesmo sem conexão.</p>
-  <button onclick="location.href='https://sindihoje.expo.app/'">Tentar de novo</button>
+  <p id="texto">Na primeira vez, o SindiHoje precisa da internet para se instalar. Depois disso, ele abre mesmo sem conexão.</p>
+  <button id="de-novo">Tentar de novo</button>
 </main>
+<script>
+  // O mesmo arquivo serve aos dois programas: main.js abre com ?app=consultor no do consultor.
+  const consultor = new URLSearchParams(location.search).get('app') === 'consultor';
+  if (consultor) {
+    document.title = 'SindiHoje Consultor';
+    document.getElementById('icone').src = 'icon-consultor.png';
+    document.getElementById('texto').textContent = 'O SindiHoje Consultor precisa da internet para abrir. Confira a conexão e tente de novo.';
+  }
+  document.getElementById('de-novo').onclick = () => {
+    location.href = 'https://sindihoje.expo.app/' + (consultor ? 'consultor/' : '');
+  };
+</script>
 </body>
 </html>
