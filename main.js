@@ -7,6 +7,7 @@ const { app, BrowserWindow, ipcMain, Menu, nativeTheme, shell, session } = requi
 const { autoUpdater } = require('electron-updater');
 const http = require('http');
 const path = require('path');
+const { abrirJanelaLogin } = require('./janela-login');
 
 // O mesmo código faz dois programas: o SindiHoje e o SindiHoje Consultor, que abre a área do
 // consultor. A edição vem gravada no package.json de cada um (consultor.config.js); para testar
@@ -19,8 +20,9 @@ const Origem = 'https://sindihoje.expo.app/';
 const Site = Consultor ? Origem + 'consultor/' : Origem;
 const Hosts = ['sindihoje.expo.app'];
 // O login com o Google (e a Apple) começa no Supabase. O Google recusa login dentro de
-// janelas embutidas ("Esse navegador ou app pode não ser seguro"), então ele é feito no
-// navegador do computador (abaixo, loginNoNavegador).
+// janelas embutidas ("Esse navegador ou app pode não ser seguro"), então ele é feito numa
+// janelinha do Edge ou do Chrome por cima do app (janela-login.js) e, sem eles, no navegador
+// do computador (abaixo, loginNoNavegador).
 const Autorizar = 'https://wwxcnnbtsleeyhfxwiql.supabase.co/auth/v1/authorize';
 const HostsLogin = ['wwxcnnbtsleeyhfxwiql.supabase.co'];
 
@@ -49,10 +51,16 @@ font-family:"Segoe UI Variable","Segoe UI",system-ui,sans-serif;background:#F2F2
 <body><main><h1>Login feito</h1><p>Pode fechar esta aba e voltar ao ${Nome}.</p></main></body></html>`;
 
 let servidorLogin = null;
+let janelaLogin = null;
+
+function fecharJanelaLogin() {
+  janelaLogin?.fechar();
+  janelaLogin = null;
+}
 
 /**
- * O login com o Google no navegador do computador, de volta para a janela do app:
- * 1. abre o endereço do Supabase no navegador, trocando a volta (redirect_to) pela página
+ * O login com o Google na janelinha do navegador, de volta para a janela do app:
+ * 1. abre o endereço do Supabase na janelinha, trocando a volta (redirect_to) pela página
  *    ponte do site (login-desktop.html), com a porta onde este app espera;
  * 2. a ponte entrega o código do login aqui, em 127.0.0.1;
  * 3. a janela abre a volta original (/auth-callback) com o código, e o site conclui o
@@ -63,6 +71,7 @@ function loginNoNavegador(url) {
   const voltaOriginal = pedido.searchParams.get('redirect_to');
   const volta = voltaOriginal && doApp(voltaOriginal) ? voltaOriginal : Site + 'auth-callback';
   if (servidorLogin) servidorLogin.close();
+  fecharJanelaLogin();
   const servidor = http.createServer((req, res) => {
     const recebido = new URL(req.url, 'http://127.0.0.1');
     if (recebido.pathname !== '/callback') {
@@ -80,6 +89,7 @@ function loginNoNavegador(url) {
     res.end(PaginaPronto);
     servidor.close();
     if (servidorLogin === servidor) servidorLogin = null;
+    fecharJanelaLogin();
     if (janela) {
       janela.loadURL(destino.toString());
       if (janela.isMinimized()) janela.restore();
@@ -92,7 +102,13 @@ function loginNoNavegador(url) {
     const ponte = new URL(Origem + 'login-desktop.html');
     ponte.searchParams.set('porta', String(servidor.address().port));
     pedido.searchParams.set('redirect_to', ponte.toString());
-    shell.openExternal(pedido.toString());
+    const endereco = pedido.toString();
+    janelaLogin = abrirJanelaLogin({
+      url: endereco,
+      perfil: path.join(app.getPath('userData'), 'login'),
+      area: janela.getBounds(),
+      aoFalhar: () => shell.openExternal(endereco),
+    });
   });
   // Ninguém voltou em 15 minutos: desiste e libera a porta.
   setTimeout(() => servidor.close(), 15 * 60 * 1000).unref();
@@ -160,6 +176,8 @@ if (!app.requestSingleInstanceLock()) {
     if (janela.isMinimized()) janela.restore();
     janela.focus();
   });
+
+  app.on('before-quit', fecharJanelaLogin);
 
   ipcMain.on('versao-do-app', (evento) => {
     evento.returnValue = app.getVersion();

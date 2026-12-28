@@ -21,6 +21,7 @@
     },
     "files": [
       "main.js",
+      "janela-login.js",
       "preload.js",
       "offline.html",
       "icon.png"
