@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>SindiHoje</title>
+<!-- A primeira coisa na janela, enquanto o site não chega: num computador lento ou numa
+     internet fraca, a pessoa vê na hora que o programa abriu. -->
+<style>
+  :root { color-scheme: light dark; --fundo: #F2F2F7; --texto: #55625F; }
+  @media (prefers-color-scheme: dark) { :root { --fundo: #0A1C24; --texto: #A3B8BF; } }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: var(--fundo);
+         color: var(--texto); font: 17px/25px "Segoe UI Variable", "Segoe UI", system-ui, sans-serif; text-align: center; }
+  img { display: block; width: 96px; height: 96px; margin: 0 auto 24px; border-radius: 24px; }
+  p { margin: 0; }
+</style>
+</head>
+<body>
+<main><img id="icone" alt=""><p id="texto" role="status"></p></main>
+<script>
+  // main.js passa o nome e o ícone de cada programa.
+  const p = new URLSearchParams(location.search);
+  document.title = p.get('nome');
+  document.getElementById('icone').src = p.get('icone');
+  document.getElementById('texto').textContent = `Abrindo o ${p.get('nome')}…`;
+</script>
+</body>
+</html>

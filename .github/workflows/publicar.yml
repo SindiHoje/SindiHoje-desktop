@@ -2,7 +2,8 @@
 # O app instalado confere os Releases, baixa a versão nova e o site mostra o aviso para
 # reiniciar. A versão é a base do package.json (2.0) mais o número desta execução:
 # 2.0.1, 2.0.2… sempre maior que a anterior, sem ninguém precisar aumentar.
-# Cada versão leva os dois programas: o SindiHoje (latest.yml) e o SindiHoje Consultor (consultor.yml).
+# Cada versão leva os três programas: o SindiHoje (latest.yml), o SindiHoje Consultor (consultor.yml)
+# e o SindiHoje Contador (contador.yml).
 name: Publicar
 
 on:
@@ -20,7 +21,7 @@ concurrency:
 jobs:
   windows:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -52,6 +53,10 @@ jobs:
         run: npx electron-builder --win nsis --publish always --config consultor.config.js
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Gerar o instalador do contador e enviar ao mesmo rascunho
+        run: npx electron-builder --win nsis --publish always --config contador.config.js
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       # O instalador com as telas do app (instalador/): pequeno, baixa o SindiHoje-Setup desta
       # versão e instala em silêncio. É o arquivo que a página de download do site oferece.
       - name: Gerar o instalador com as telas do app
@@ -61,8 +66,9 @@ jobs:
         run: |
           ./instalador/compilar.ps1
           ./instalador/compilar.ps1 -Edicao consultor
+          ./instalador/compilar.ps1 -Edicao contador
           $tag = "v$(node -p "require('./package.json').version")"
-          gh release upload $tag instalador/dist/SindiHoje-Instalador.exe instalador/dist/SindiHoje-Consultor-Instalador.exe --clobber
+          gh release upload $tag instalador/dist/SindiHoje-Instalador.exe instalador/dist/SindiHoje-Consultor-Instalador.exe instalador/dist/SindiHoje-Contador-Instalador.exe --clobber
       - name: Publicar a versão
         shell: bash
         env:
@@ -71,7 +77,7 @@ jobs:
           tag="v$(node -p "require('./package.json').version")"
           arquivos=$(gh release view "$tag" --json assets -q '.assets[].name')
           v=${tag#v}
-          for a in latest.yml consultor.yml "SindiHoje-Setup-$v.exe" "SindiHoje-Consultor-Setup-$v.exe" SindiHoje-Instalador.exe SindiHoje-Consultor-Instalador.exe; do
+          for a in latest.yml consultor.yml contador.yml "SindiHoje-Setup-$v.exe" "SindiHoje-Consultor-Setup-$v.exe" "SindiHoje-Contador-Setup-$v.exe" SindiHoje-Instalador.exe SindiHoje-Consultor-Instalador.exe SindiHoje-Contador-Instalador.exe; do
             grep -qxF "$a" <<< "$arquivos" || { echo "::error::Faltou $a no rascunho."; exit 1; }
           done
           gh release edit "$tag" --draft=false --latest --title "SindiHoje para Windows ${tag#v}"

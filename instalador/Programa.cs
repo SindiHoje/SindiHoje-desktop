@@ -28,7 +28,7 @@ static class Programa
 {
     public const string Releases = "https://github.com/SindiHoje/SindiHoje-desktop/releases";
 
-    // A edição: compilar.ps1 -Edicao consultor liga o CONSULTOR. Arquivo é o nome do .exe e da
+    // A edição: compilar.ps1 -Edicao consultor liga o CONSULTOR, e contador, o CONTADOR. Arquivo é o nome do .exe e da
     // pasta instalada; Yml é o arquivo da versão no Release; Pagina, as telas.
 #if CONSULTOR
     public const string Nome = "SindiHoje Consultor";
@@ -37,6 +37,13 @@ static class Programa
     public const string Setup = "SindiHoje-Consultor-Setup";
     public const string Pagina = "index.html?app=consultor";
     const string NomeDaPasta = "SindiHoje-Consultor-Instalador";
+#elif CONTADOR
+    public const string Nome = "SindiHoje Contador";
+    public const string Arquivo = "Contador SindiHoje";
+    public const string Yml = "contador.yml";
+    public const string Setup = "SindiHoje-Contador-Setup";
+    public const string Pagina = "index.html?app=contador";
+    const string NomeDaPasta = "SindiHoje-Contador-Instalador";
 #else
     public const string Nome = "SindiHoje";
     public const string Arquivo = "SindiHoje";

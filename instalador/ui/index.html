@@ -124,17 +124,21 @@
 <script>
   const $ = (id) => document.getElementById(id);
 
-  // O instalador do SindiHoje Consultor usa as mesmas telas, com ?app=consultor.
-  const Consultor = new URLSearchParams(location.search).get('app') === 'consultor';
-  const Nome = Consultor ? 'SindiHoje Consultor' : 'SindiHoje';
-  if (Consultor) {
+  // Os instaladores do Consultor e do Contador usam as mesmas telas, com ?app=consultor ou ?app=contador.
+  const Edicao = {
+    consultor: { selo: 'Consultor', titulo: 'Seu material de venda no computador', frase: 'Suas vendas com tudo <span>à&nbsp;mão.</span>' },
+    contador: { selo: 'Contador', titulo: 'Os números da empresa no computador', frase: 'Os números da empresa, <span>em&nbsp;dia.</span>' },
+  }[new URLSearchParams(location.search).get('app')];
+  const Nome = Edicao ? `SindiHoje ${Edicao.selo}` : 'SindiHoje';
+  if (Edicao) {
     document.title = `Instalar o ${Nome}`;
     const textos = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
       acceptNode: (n) => (n.parentElement.tagName === 'SCRIPT' ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT),
     });
     while (textos.nextNode()) textos.currentNode.data = textos.currentNode.data.replaceAll('SindiHoje', Nome);
-    document.querySelector('#inicio h1').textContent = 'Seu material de venda no computador';
-    $('frase').innerHTML = 'Suas vendas com tudo <span>à&nbsp;mão.</span>';
+    document.querySelector('#inicio h1').textContent = Edicao.titulo;
+    $('frase').innerHTML = Edicao.frase;
+    $('selo').textContent = Edicao.selo;
     $('selo').hidden = false;
   }
   const mb = (bytes) => Math.round(bytes / 1048576);

@@ -1,12 +1,11 @@
-# -Edicao consultor faz o do SindiHoje Consultor (SindiHoje-Consultor-Instalador.exe).
-param([ValidateSet('sindico', 'consultor')][string]$Edicao = 'sindico')
+# -Edicao consultor ou contador faz o de cada um (SindiHoje-Consultor-Instalador.exe, SindiHoje-Contador-Instalador.exe).
+param([ValidateSet('sindico', 'consultor', 'contador')][string]$Edicao = 'sindico')
 # Compila o instalador com o csc do .NET Framework 4.8, que já vem no Windows: nada a instalar.
 # Sai em instalador\dist\SindiHoje-Instalador.exe, com as bibliotecas e as telas dentro.
 $ErrorActionPreference = 'Stop'
-$consultor = $Edicao -eq 'consultor'
-$saida = if ($consultor) { 'SindiHoje-Consultor-Instalador.exe' } else { 'SindiHoje-Instalador.exe' }
-$icone = if ($consultor) { 'icon-consultor.ico' } else { 'icon.ico' }
-$definir = if ($consultor) { @('/define:CONSULTOR') } else { @() }
+$saida = @{ sindico = 'SindiHoje-Instalador.exe'; consultor = 'SindiHoje-Consultor-Instalador.exe'; contador = 'SindiHoje-Contador-Instalador.exe' }[$Edicao]
+$icone = if ($Edicao -eq 'sindico') { 'icon.ico' } else { "icon-$Edicao.ico" }
+$definir = if ($Edicao -eq 'sindico') { @() } else { @("/define:$($Edicao.ToUpper())") }
 Push-Location $PSScriptRoot
 try {
   $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'

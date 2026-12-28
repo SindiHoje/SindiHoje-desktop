@@ -3,11 +3,15 @@
 ; build/instalador/logo-<escala>.bmp e cabecalho-<escala>.bmp, uma para cada escala de tela
 ; do Windows (100% a 300%), carregadas no tamanho exato, sem esticar.
 
-; Dois programas usam este arquivo: os textos mudam com o nome do produto (consultor.config.js).
+; Três programas usam este arquivo: os textos mudam com o nome do produto (consultor.config.js e contador.config.js).
 !if "${PRODUCT_NAME}" == "Consultor SindiHoje"
   !define SH_NOME "SindiHoje Consultor"
   !define SH_FRASE "Suas vendas$\r$\ncom tudo"
   !define SH_FRASE_FIM "à mão."
+!else if "${PRODUCT_NAME}" == "Contador SindiHoje"
+  !define SH_NOME "SindiHoje Contador"
+  !define SH_FRASE "Os números$\r$\nda empresa,"
+  !define SH_FRASE_FIM "em dia."
 !else
   !define SH_NOME "SindiHoje"
   !define SH_FRASE "Sua agenda$\r$\nde síndico,"

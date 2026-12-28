@@ -12,7 +12,7 @@
   img { width: 88px; height: 88px; border-radius: 20px; }
   h1 { font-size: 22px; margin: 18px 0 8px; }
   p { color: var(--sec); line-height: 1.45; margin: 0 0 22px; }
-  button { background: var(--tint); color: #fff; border: 0; border-radius: 999px; padding: 12px 28px; font: inherit; font-weight: 600; cursor: pointer; }
+  button { background: var(--tint); color: #fff; border: 0; border-radius: 12px; padding: 12px 28px; font: inherit; font-weight: 600; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -23,15 +23,16 @@
   <button id="de-novo">Tentar de novo</button>
 </main>
 <script>
-  // O mesmo arquivo serve aos dois programas: main.js abre com ?app=consultor no do consultor.
-  const consultor = new URLSearchParams(location.search).get('app') === 'consultor';
-  if (consultor) {
-    document.title = 'SindiHoje Consultor';
-    document.getElementById('icone').src = 'icon-consultor.png';
-    document.getElementById('texto').textContent = 'O SindiHoje Consultor precisa da internet para abrir. Confira a conexão e tente de novo.';
+  // O mesmo arquivo serve aos três programas: main.js abre com ?app=consultor ou ?app=contador.
+  const app = new URLSearchParams(location.search).get('app');
+  const nome = { consultor: 'SindiHoje Consultor', contador: 'SindiHoje Contador' }[app];
+  if (nome) {
+    document.title = nome;
+    document.getElementById('icone').src = `icon-${app}.png`;
+    document.getElementById('texto').textContent = `O ${nome} precisa da internet para abrir. Confira a conexão e tente de novo.`;
   }
   document.getElementById('de-novo').onclick = () => {
-    location.href = 'https://sindihoje.expo.app/' + (consultor ? 'consultor/' : '');
+    location.href = 'https://sindihoje.expo.app/' + (nome ? `${app}/` : '');
   };
 </script>
 </body>

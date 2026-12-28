@@ -9,15 +9,20 @@ const http = require('http');
 const path = require('path');
 const { abrirJanelaLogin } = require('./janela-login');
 
-// O mesmo código faz dois programas: o SindiHoje e o SindiHoje Consultor, que abre a área do
-// consultor. A edição vem gravada no package.json de cada um (consultor.config.js); para testar
-// sem empacotar, SINDIHOJE_EDICAO=consultor.
-const Consultor = (require('./package.json').edicao ?? process.env.SINDIHOJE_EDICAO) === 'consultor';
-const Nome = Consultor ? 'SindiHoje Consultor' : 'SindiHoje';
-const Icone = Consultor ? 'icon-consultor.png' : 'icon.png';
+// O mesmo código faz três programas: o SindiHoje, o SindiHoje Consultor e o SindiHoje Contador,
+// que abrem a área de cada um. A edição vem gravada no package.json (consultor.config.js e
+// contador.config.js); para testar sem empacotar, SINDIHOJE_EDICAO=consultor ou contador.
+const Edicoes = {
+  consultor: { nome: 'SindiHoje Consultor', icone: 'icon-consultor.png' },
+  contador: { nome: 'SindiHoje Contador', icone: 'icon-contador.png' },
+};
+const NomeDaEdicao = require('./package.json').edicao ?? process.env.SINDIHOJE_EDICAO;
+/** 'consultor', 'contador' ou null, no SindiHoje. É também o caminho da área no site. */
+const Edicao = NomeDaEdicao in Edicoes ? NomeDaEdicao : null;
+const { nome: Nome, icone: Icone } = Edicoes[Edicao] ?? { nome: 'SindiHoje', icone: 'icon.png' };
 
 const Origem = 'https://sindihoje.expo.app/';
-const Site = Consultor ? Origem + 'consultor/' : Origem;
+const Site = Edicao ? `${Origem}${Edicao}/` : Origem;
 const Hosts = ['sindihoje.expo.app'];
 // O login com o Google (e a Apple) começa no Supabase. O Google recusa login dentro de
 // janelas embutidas ("Esse navegador ou app pode não ser seguro"), então ele é feito numa
@@ -38,8 +43,8 @@ function hostDe(url) {
   }
 }
 
-/** No do consultor, só /consultor é do app: o link do cliente e o /baixar abrem no navegador. */
-const doApp = (url) => Hosts.includes(hostDe(url)) && (!Consultor || /^\/consultor(\/|$)/.test(new URL(url).pathname));
+/** No do consultor, só /consultor é do app: o link do cliente e o /baixar abrem no navegador. O do contador, igual. */
+const doApp = (url) => Hosts.includes(hostDe(url)) && (!Edicao || `${new URL(url).pathname}/`.startsWith(`/${Edicao}/`));
 const doLogin = (url) => HostsLogin.includes(hostDe(url));
 
 let janela = null;
@@ -134,7 +139,13 @@ function criarJanela() {
     },
   });
   janela.webContents.setUserAgent(UserAgent());
-  janela.once('ready-to-show', () => janela.show());
+  // A janela aparece na hora, com a tela de abertura, e o site entra quando chegar. Num PC
+  // ocupado, nem isso pode demorar: depois de 1,5 s ela aparece com a cor de fundo.
+  const mostrar = () => {
+    if (janela && !janela.isDestroyed() && !janela.isVisible()) janela.show();
+  };
+  janela.once('ready-to-show', mostrar);
+  setTimeout(mostrar, 1500);
 
   // Links para fora do SindiHoje (leis, WhatsApp, e-mail) abrem no navegador do computador.
   janela.webContents.setWindowOpenHandler(({ url }) => {
@@ -161,10 +172,18 @@ function criarJanela() {
   // Sem internet na primeira abertura (sem nada no cache): uma página para tentar de novo.
   janela.webContents.on('did-fail-load', (_e, codigo, _desc, url, principal) => {
     if (!principal || codigo === -3 || !doApp(url)) return;
-    janela.loadFile(path.join(__dirname, 'offline.html'), Consultor ? { query: { app: 'consultor' } } : {});
+    janela.loadFile(path.join(__dirname, 'offline.html'), Edicao ? { query: { app: Edicao } } : {});
   });
 
-  janela.loadURL(Site);
+  // Com a tela de abertura desenhada (ou se ela falhar), o site; e "voltar" não leva a ela.
+  janela
+    .loadFile(path.join(__dirname, 'abrindo.html'), { query: { nome: Nome, icone: Icone } })
+    .catch(() => {})
+    .then(() => {
+      if (!janela || janela.isDestroyed()) return;
+      janela.webContents.once('did-navigate', () => janela.webContents.navigationHistory.clear());
+      janela.loadURL(Site).catch(() => {});
+    });
 }
 
 // Uma janela só: abrir de novo traz a que já está aberta para a frente.

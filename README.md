@@ -18,7 +18,11 @@ o .NET Framework que já vem no Windows: `instalador/compilar.ps1`.
 
 **SindiHoje Consultor** (`consultor.config.js`): o app dos consultores, com o mesmo código e no
 mesmo Release. Abre `sindihoje.expo.app/consultor`, tem ícone, pasta e dados próprios e se
-atualiza pelo `consultor.yml`. Os dois podem ficar instalados e abertos ao mesmo tempo.
+atualiza pelo `consultor.yml`. Todos podem ficar instalados e abertos ao mesmo tempo.
 
 Cada push na `main` gera e publica uma versão nova (`.github/workflows/publicar.yml`).
-Para testar localmente: `npm ci` e `npm start` (o do consultor, com `SINDIHOJE_EDICAO=consultor`).
+**SindiHoje Contador** (`contador.config.js`): a área do contador, só com números, no mesmo molde.
+Abre `sindihoje.expo.app/contador` e se atualiza pelo `contador.yml`. O ícone sai de
+`scripts/icone-contador.py`.
+
+Para testar localmente: `npm ci` e `npm start` (o do consultor, com `SINDIHOJE_EDICAO=consultor`; o do contador, com `contador`).
